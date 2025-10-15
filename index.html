@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="sv">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 AI Level Challenge – Lagmansgymnasiet 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <script>
+        // Check authentication
+        fetch('server/check_auth.php')
+            .then(response => response.json())
+            .then(data => {
+                if (!data.authenticated) {
+                    window.location.href = 'login.html';
+                }
+            });
+    </script>
+    <style>
+        body {
+            font-family: 'VT323', monospace;
+            background-color: #1a1a1a;
+            color: #f0f0f0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .pixel-border {
+            border: 4px solid #f0f0f0;
+            box-shadow:
+                4px 4px 0px #888,
+                -4px -4px 0px #fff,
+                -4px 4px 0px #888,
+                4px -4px 0px #888;
+        }
+
+        .pixel-button {
+            border: 3px solid;
+            transition: all 0.1s ease-in-out;
+            image-rendering: pixelated;
+        }
+
+        .pixel-button:hover {
+            transform: translate(2px, 2px);
+            box-shadow: none !important;
+        }
+
+        .pixel-button.active {
+            background-color: #f0f0f0;
+            color: #1a1a1a;
+        }
+
+        .level-green {
+            border-color: #4ade80;
+            color: #4ade80;
+            box-shadow: 2px 2px 0px #22c55e;
+        }
+
+        .level-yellow {
+            border-color: #facc15;
+            color: #facc15;
+            box-shadow: 2px 2px 0px #eab308;
+        }
+
+        .level-red {
+            border-color: #f87171;
+            color: #f87171;
+            box-shadow: 2px 2px 0px #ef4444;
+        }
+
+        .level-hof {
+            border-color: #60a5fa;
+            color: #60a5fa;
+            box-shadow: 2px 2px 0px #3b82f6;
+        }
+
+        /* Custom Checkbox */
+        .pixel-checkbox {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border: 3px solid #f0f0f0;
+            margin-right: 12px;
+            flex-shrink: 0;
+            cursor: pointer;
+            position: relative;
+            image-rendering: pixelated;
+        }
+
+        .pixel-checkbox:checked {
+            background-color: #4ade80;
+        }
+
+        .pixel-checkbox:checked::after {
+            content: '✔';
+            position: absolute;
+            top: -6px;
+            left: 2px;
+            font-size: 24px;
+            color: #1a1a1a;
+        }
+
+        .xp-tag {
+            background-color: #333;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 1.1rem;
+            border: 2px solid #555;
+        }
+
+        .achievement-locked {
+            opacity: 0.4;
+            filter: grayscale(80%);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .unlocked-badge {
+            font-size: 2rem;
+            animation: pop-in 0.3s ease;
+        }
+
+        @keyframes pop-in {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body class="p-4 sm:p-8">
+
+    <div class="max-w-5xl mx-auto">
+
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl sm:text-5xl md:text-6xl mb-4 tracking-wider">🎮 AI Level Challenge</h1>
+            <p class="text-2xl sm:text-3xl text-blue-400">Lagmansgymnasiet 2025</p>
+            <a href="🎮 AI Level Challenge - Joel.docx" download
+                class="block mt-4 text-lg text-blue-300 hover:underline">📄 Ladda ner uppdragslista (.docx)</a>
+        </header>
+
+        <!-- Total XP Display -->
+        <div class="bg-gray-800 p-4 mb-8 text-center pixel-border">
+            <h2 class="text-3xl">Total XP: <span id="total-xp" class="text-yellow-400">0</span></h2>
+            <div id="unlocked-achievements-display" class="flex gap-4 justify-center mt-2 h-8">
+                <!-- Unlocked achievements will appear here -->
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+            <button id="btn-green" class="p-4 text-xl pixel-button level-green active">🟩 Level Grön</button>
+            <button id="btn-yellow" class="p-4 text-xl pixel-button level-yellow">🟨 Level Gul</button>
+            <button id="btn-red" class="p-4 text-xl pixel-button level-red">🟥 Level Röd</button>
+            <button id="btn-hof" class="p-4 text-xl pixel-button level-hof">🏆 Hall of Fame</button>
+        </nav>
+
+        <!-- Content Area -->
+        <main id="content-area" class="bg-gray-800 p-6 sm:p-8 pixel-border">
+
+            <!-- Grön Level -->
+            <section id="level-green" class="space-y-6">
+                <h2 class="text-4xl border-b-4 border-green-400 pb-2 mb-6">Level 1 – Grön <span
+                        class="text-2xl text-gray-400">(10 XP / uppdrag)</span></h2>
+                <div class="grid md:grid-cols-2 gap-6 text-lg">
+                    <!-- Missions added via JS -->
+                </div>
+            </section>
+
+            <!-- Gul Level -->
+            <section id="level-yellow" class="hidden space-y-6">
+                <h2 class="text-4xl border-b-4 border-yellow-400 pb-2 mb-6">Level 2 – Gul <span
+                        class="text-2xl text-gray-400">(25 XP / uppdrag)</span></h2>
+                <div class="grid md:grid-cols-2 gap-6 text-lg">
+                    <!-- Missions added via JS -->
+                </div>
+            </section>
+
+            <!-- Röd Level -->
+            <section id="level-red" class="hidden space-y-6">
+                <h2 class="text-4xl border-b-4 border-red-400 pb-2 mb-6">Level 3 – Röd <span
+                        class="text-2xl text-gray-400">(50 XP / uppdrag)</span></h2>
+                <div class="grid md:grid-cols-1 gap-6 text-lg">
+                    <!-- Missions added via JS -->
+                </div>
+            </section>
+
+            <!-- Hall of Fame -->
+            <section id="level-hof" class="hidden text-center">
+                <h2 class="text-4xl border-b-4 border-blue-400 pb-2 mb-6">🏆 Hall of Fame 🏆</h2>
+                <p class="text-xl mb-8">Här hamnar de lag som samlat mest XP!</p>
+                <div class="space-y-4 text-2xl max-w-md mx-auto">
+                    <div class="bg-gray-900 p-4 border-2 border-yellow-400">🥇 1. [Team Guld] - ??? XP</div>
+                    <div class="bg-gray-900 p-4 border-2 border-gray-300">🥈 2. [Team Silver] - ??? XP</div>
+                    <div class="bg-gray-900 p-4 border-2" style="border-color: #cd7f32;">🥉 3. [Team Brons] - ??? XP
+                    </div>
+                    <div class="bg-gray-900 p-4 border-2 border-gray-600">4. [Lag 4] - ??? XP</div>
+                    <div class="bg-gray-900 p-4 border-2 border-gray-600">5. [Lag 5] - ??? XP</div>
+                </div>
+
+                <!-- Achievements Section -->
+                <h3 class="text-3xl mt-12 mb-6 border-t-4 border-blue-400 pt-6">Achievements</h3>
+                <div id="achievements-list" class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center max-w-3xl mx-auto">
+                    <div id="ach-apprentice"
+                        class="achievement-locked bg-gray-900 p-4 border-2 border-green-500 flex flex-col justify-center items-center h-40">
+                        <div class="text-4xl mb-2">🟢</div>
+                        <h4 class="text-xl font-bold">AI Apprentice</h4>
+                        <p class="text-sm text-gray-400">8 gröna uppdrag</p>
+                    </div>
+                    <div id="ach-detective"
+                        class="achievement-locked bg-gray-900 p-4 border-2 border-yellow-500 flex flex-col justify-center items-center h-40">
+                        <div class="text-4xl mb-2">🟡</div>
+                        <h4 class="text-xl font-bold">Data Detective</h4>
+                        <p class="text-sm text-gray-400">5 gula uppdrag</p>
+                    </div>
+                    <div id="ach-ninja"
+                        class="achievement-locked bg-gray-900 p-4 border-2 border-red-500 flex flex-col justify-center items-center h-40">
+                        <div class="text-4xl mb-2">🔴</div>
+                        <h4 class="text-xl font-bold">Neural Ninja</h4>
+                        <p class="text-sm text-gray-400">2 röda uppdrag</p>
+                    </div>
+                    <div id="ach-legend"
+                        class="achievement-locked bg-gray-900 p-4 border-2 border-purple-500 flex flex-col justify-center items-center h-40">
+                        <div class="text-4xl mb-2">💎</div>
+                        <h4 class="text-xl font-bold">Lagman Legend</h4>
+                        <p class="text-sm text-gray-400">Alla uppdrag klara</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- AI Toolbox -->
+    <div id="ai-toolbox" class="fixed bottom-4 right-4 text-right">
+        <div id="toolbox-links" class="hidden bg-gray-900 pixel-border p-4 space-y-2 mb-2 text-left">
+            <h3 class="text-xl mb-2 text-center">AI-Verktygslåda</h3>
+            <a href="https://chat.openai.com/" target="_blank" class="block text-blue-400 hover:text-blue-300">-
+                ChatGPT</a>
+            <a href="https://gemini.google.com/" target="_blank" class="block text-blue-400 hover:text-blue-300">-
+                Gemini</a>
+            <a href="https://deepseek.com/" target="_blank" class="block text-blue-400 hover:text-blue-300">-
+                DeepSeek</a>
+            <a href="https://lens.google/" target="_blank" class="block text-blue-400 hover:text-blue-300">- Google
+                Lens</a>
+            <a href="https://www.perplexity.ai/" target="_blank" class="block text-blue-400 hover:text-blue-300">-
+                Perplexity</a>
+            <a href="https://colab.research.google.com/" target="_blank"
+                class="block text-blue-400 hover:text-blue-300">- LMNotebook (Colab)</a>
+            <a href="https://www.meshy.ai/" target="_blank" class="block text-blue-400 hover:text-blue-300">-
+                Meshy.ai</a>
+            <a href="https://elevenlabs.io/" target="_blank" class="block text-blue-400 hover:text-blue-300">-
+                Elevenlabs</a>
+            <a href="https://www.suno.ai/" target="_blank" class="block text-blue-400 hover:text-blue-300">- Suno</a>
+        </div>
+        <button id="toolbox-toggle" class="w-16 h-16 bg-blue-500 text-3xl pixel-button"
+            style="border-color: #60a5fa; box-shadow: 2px 2px 0px #3b82f6;">💡</button>
+    </div>
+
+    <script>
+        // Functions for submission handling
+        async function submitMission(missionId) {
+            const container = document.querySelector(`[data-mission-id="${missionId}"]`).closest('.bg-gray-900');
+            const textarea = container.querySelector('textarea');
+            const fileInput = container.querySelector('input[type="file"]');
+
+            const formData = new FormData();
+            formData.append('mission_id', missionId);
+            formData.append('content', textarea.value);
+            if (fileInput.files.length > 0) {
+                formData.append('file', fileInput.files[0]);
+            }
+
+            try {
+                const response = await fetch('server/submissions.php', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showFeedback(container, 'Inlämning mottagen! Väntar på granskning...', 'pending');
+                    container.querySelector('.submission-form').classList.add('hidden');
+                } else {
+                    showFeedback(container, 'Ett fel uppstod: ' + result.message, 'error');
+                }
+            } catch (error) {
+                showFeedback(container, 'Ett fel uppstod vid inlämningen', 'error');
+            }
+        }
+
+        async function checkSubmissionStatus(missionId, container) {
+            try {
+                const response = await fetch(`server/get_submission_status.php?mission_id=${missionId}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const text = await response.text();
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (e) {
+                    console.error('Invalid JSON response:', text);
+                    throw new Error('Servern returnerade ett ogiltigt svar');
+                }
+
+                if (result && result.submission) {
+                    const submission = result.submission;
+                    container.querySelector('.submission-form').classList.add('hidden');
+
+                    if (submission.status === 'approved') {
+                        container.querySelector('input[type="checkbox"]').checked = true;
+                        container.querySelector('input[type="checkbox"]').disabled = false;
+                        showFeedback(container, 'Uppdraget är godkänt! 🎉', 'success');
+                    } else if (submission.status === 'needs_revision') {
+                        showFeedback(container, `Komplettering krävs: ${submission.feedback}`, 'revision');
+                        container.querySelector('.submission-form').classList.remove('hidden');
+                    } else {
+                        showFeedback(container, 'Väntar på granskning...', 'pending');
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking submission status:', error);
+            }
+
+            function showFeedback(container, message, type) {
+                const feedbackDiv = container.querySelector('.submission-feedback');
+                const feedbackContent = feedbackDiv.querySelector('div');
+
+                feedbackDiv.classList.remove('hidden');
+                feedbackContent.textContent = message;
+
+                // Reset classes
+                feedbackContent.className = 'p-4 border-l-4';
+
+                // Add type-specific styling
+                switch (type) {
+                    case 'success':
+                        feedbackContent.classList.add('bg-green-900', 'border-green-500');
+                        break;
+                    case 'revision':
+                        feedbackContent.classList.add('bg-yellow-900', 'border-yellow-500');
+                        break;
+                    case 'error':
+                        feedbackContent.classList.add('bg-red-900', 'border-red-500');
+                        break;
+                    case 'pending':
+                        feedbackContent.classList.add('bg-blue-900', 'border-blue-500');
+                        break;
+                }
+            }
+
+            // Mission Data
+            const missions = {
+                green: [
+                    { title: "Färgkod på dörrkarmen", description: "Fotografera expeditionens dörrkarm. AI identifierar exakt färgkod (t.ex. NCS eller HEX) och föreslår en matchande accentfärg enligt färgteori.", xp: 10 },
+                    { title: "AI-växtdetektiven", description: "Ta kort på en växt i skolan. AI bestämmer art och förklarar växten som en botaniker för en 5-åring.", xp: 10 },
+                    { title: "Prompt-ingenjören", description: "Testa samma prompt (t.ex. \"Förklara fotosyntesen\") i 3 olika AI. Dokumentera skillnaderna.", xp: 10 },
+                    { title: "AI-design", description: "Fotografera en plats i fiket och låt AI analysera bilden och generera ett konkret förslag på hur platsen kan förbättras – t.ex. möblering, färgsättning, ljus, dekorationer. Låt även AI:n göra en illustration på hur detta kan se ut.", xp: 10 },
+                    { title: "Historie-quiz", description: "Använd AI för att ta reda på ett oväntat historiskt faktum om det år då Lagmansgymnasiet grundades.", xp: 10 },
+                    { title: "Texttolkaren", description: "Fotografera en whiteboard med text. Låt AI tolka handstilen och återge den som digital text.", xp: 10 },
+                    { title: "Lagmanslogikern", description: "AI beräknar hur många sekunder det tar att göra närvarokontroll för alla elever under ett år på lagmansgymnasiet och motiverar svaret (du kan behöva hjälpa AI lite).", xp: 10 },
+                    { title: "AI-meteorolog (ny)", description: "Ta bild av himlen. AI uppskattar väderprognosen de kommande timmarna och skapar två rader kreativ “väderpoesi” utifrån bilden.", xp: 10 },
+                    { title: "Rimgeneratorn", description: "Be tre olika AI att rimma på ett valfritt ord, t.ex. Lagman. Jämför kreativiteten och välj bästa. Låt sedan AI skapa ett kort skämt som slutar med rimmet.", xp: 10 },
+                    { title: "Ljudnivåjämförelse", description: "Spela in 5 sekunder ljud i biblioteket och i matsalen under lunchtid, låt AI jämföra och ge skillnaden i dB.", xp: 10 },
+                    { title: "Emoji-beskrivning", description: "Ta en bild på skolans entré, be AI översätta den till enbart emojis.", xp: 10 },
+                    { title: "AI-tolk", description: "Spela in en mening på svenska. Låt AI översätta den till tre olika språk och spela upp en av översättningarna..", xp: 10 },
+                    { title: "Matematikformeln", description: "Ta en bild på en handskriven matematisk formel (t.ex. Pythagoras sats). Be AI förklara vad formeln används till och be den även om ett konkret verklighetstroget exempel.", xp: 10 },
+                    { title: "AI-konstnär", description: "Låt AI generera Lagmansgymnasiet som ett slott, “som om det vore en Pixar-film”.", xp: 10 },
+                    { title: "Logo-remixen", description: "Ta en bild på skolans logotyp. Låt AI skapa tre nya versioner i helt olika stilar (t.ex. \"minimalistisk\", \"8-bitars retro\", \"futuristisk\".", xp: 10 },
+                ],
+                yellow: [
+                    { title: "Basketkorgshöjd", description: "Fotografera basketkorgen, använd AI för att beräkna dess höjd i meter. AI:n ska även uppskatta kastvinkel för perfekt trepoängsskott.", xp: 25 },
+                    { title: "Schemasammanställaren", description: "Fotografera en lärares schema. Använd AI för att sammanställa hur många undervisningstimmar läraren har under veckan.", xp: 25 },
+                    { title: "Studierese-planeraren", description: "Använd AI för att skapa en detaljerad endags-studieresa till Göteborg för din klass. AI:n ska ta fram ett tidsschema (kl. 08-18), två relevanta studiebesök för en AI-kurs och en uppskattad budget per elev (exkl. mat).", xp: 25 },
+                    { title: "Multimodal forskaren", description: "Ta kort på några sidor text i en lärobok i. Använd NotebookLM för att ladda upp text + be om sammanfattning, quiz, frågekort och en videosammanfattning av innehållet.", xp: 25 },
+                    { title: "Rörelse-analytikern", description: "Filma en klasskamrat som gör 3 repetitioner av en övning (t.ex. armhävningar). Visa klippet för en AI och be den ge tre konkreta tips för att förbättra tekniken.", xp: 25 },
+                    { title: "Veteranlärare", description: "Skapa 5-7 intervjufrågor med hjälp av AI och intervjua en person som har jobbat mer än 20 år på skolan. Använd sedan detta och låt AI skapa en mini-intervjuartikel (200 ord) i skoltidningsstil med en AI-genererad profilbild (med samtycke).", xp: 25 },
+                    { title: "Retro-porträtt", description: "Ta en selfie. Använd AI för att redigera bilden så att den ser ut som ett klassiskt skolfoto från 1980-talet, komplett med tidstypisk frisyr och kläder.", xp: 25 },
+                    { title: "AI-fontdetektiv", description: "Fotografera en skolaffisch. Använd AI för att identifiera vilket typsnitt som används i rubriken.", xp: 25 },
+                    { title: "AI-video", description: "Använd en text-till-video-AI. Skriv en prompt för att skapa en 8 sekunders video där \"en bok från biblioteket flyger magiskt genom skolans korridorer\".", xp: 25 },
+                ],
+                red: [
+                    { title: "Lektionsplaneraren", description: "Använd AI för att skapa en 45-minuters lektionsplan för att introducera ett centralt begrepp i kursen \"Artificiell Intelligens nivå 1\". Planen ska innehålla lärandemål, en startaktivitet, en huvudaktivitet och ett enkelt sätt att kontrollera förståelse. Använd även AI och gör ett utkast för en presentation i gamma.app som du kan använda för att prata om begreppet för klasskompisarna.", xp: 50 },
+                    { title: "AI-etik-panelen", description: "Välj ett AI-etiskt dilemma (t.ex. \"Ska AI-konst kunna vinna priser?\" eller \"Är det rätt att ersätta mänskliga jobb med AI?\"). Använd AI för att generera starka argument för tre olika \"personligheter\" (t.ex. en konstnär, en företagsledare och en filosof). Sammanställ argumenten till ett manus för en 1-minuts debatt. Generera sedan debatten med en text-till-tal-AI.", xp: 50 },
+                    { title: "Escape Room-design", description: "Designa ett komplett mini-escape room med tre pussel i skolbiblioteket. AI ska generera gåtor, ledtrådar och en logisk karta över hur pusslen hänger ihop. Presentera hela konceptet i ett dokument.", xp: 50 },
+                    { title: "Spelkonceptet", description: "Skriv en prompt för att få en AI att skapa ett koncept för ett enkelt mobilspel som utspelar sig på Lagmansgymnasiet. Konceptet ska innehålla spelets mål, en huvudkaraktär och en \"specialförmåga\" karaktären har. Försök sedan skapa spelet med hjälp av AI.", xp: 50 },
+                ]
+            };
+
+            // DOM Elements
+            const totalXpElement = document.getElementById('total-xp');
+            const contentArea = document.getElementById('content-area');
+            const navButtons = document.querySelectorAll('nav button');
+            const sections = document.querySelectorAll('main section');
+            const toolboxToggle = document.getElementById('toolbox-toggle');
+            const toolboxLinks = document.getElementById('toolbox-links');
+            const unlockedAchievementsDisplay = document.getElementById('unlocked-achievements-display');
+
+            // Function to create a mission item
+            function createMissionItem(mission, level, number) {
+                const container = document.createElement('div');
+                container.className = 'bg-gray-900 p-4 border-l-4 border-gray-600';
+                container.dataset.missionId = `${level}-${number}`;
+
+                const headerDiv = document.createElement('div');
+                headerDiv.className = 'flex items-start';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'pixel-checkbox mt-1';
+                checkbox.dataset.xp = mission.xp;
+                checkbox.dataset.level = level;
+                checkbox.disabled = true; // Checkbox will be enabled when submission is approved
+
+                const textContainer = document.createElement('div');
+                textContainer.className = 'flex-1 cursor-pointer';
+
+                const title = document.createElement('span');
+                // Styling for the title to make it stand out
+                title.className = `block font-bold text-xl mb-1`;
+                if (level === 'green') title.classList.add('text-green-400');
+                if (level === 'yellow') title.classList.add('text-yellow-400');
+                if (level === 'red') title.classList.add('text-red-400');
+                title.textContent = `${number}. ${mission.title}`;
+
+                const description = document.createElement('p');
+                description.className = 'text-gray-300';
+                description.textContent = mission.description;
+
+                textContainer.appendChild(title);
+                textContainer.appendChild(description);
+
+                const xpTag = document.createElement('span');
+                xpTag.className = 'xp-tag ml-4 self-center';
+                xpTag.textContent = `+${mission.xp} XP`;
+
+                headerDiv.appendChild(checkbox);
+                headerDiv.appendChild(textContainer);
+                headerDiv.appendChild(xpTag);
+                container.appendChild(headerDiv);
+
+                // Add submission form
+                const submissionDiv = document.createElement('div');
+                submissionDiv.className = 'mt-4';
+                submissionDiv.innerHTML = `
+                <div class="submission-form">
+                    <textarea class="w-full p-2 bg-gray-700 border-2 border-gray-600 text-white" 
+                        rows="3" placeholder="Beskriv din lösning här..."></textarea>
+                    <div class="mt-2 flex gap-2 items-center">
+                        <input type="file" class="hidden" id="file-${level}-${number}">
+                        <label for="file-${level}-${number}" 
+                            class="px-4 py-2 bg-gray-700 border-2 border-gray-600 text-white cursor-pointer hover:bg-gray-600">
+                            Lägg till fil
+                        </label>
+                        <button onclick="submitMission('${level}-${number}')" 
+                            class="px-4 py-2 bg-blue-600 text-white hover:bg-blue-500">
+                            Lämna in
+                        </button>
+                    </div>
+                </div>
+                <div class="submission-feedback hidden">
+                    <div class="p-4 bg-gray-700 border-l-4"></div>
+                </div>
+            `;
+                container.appendChild(submissionDiv);
+
+                // Check submission status
+                checkSubmissionStatus(`${level}-${number}`, container);
+
+                return container;
+            }
+
+            // Populate missions
+            function populateMissions() {
+                let missionCounter = 1;
+                const greenContainer = document.querySelector('#level-green div');
+                missions.green.forEach(m => {
+                    greenContainer.appendChild(createMissionItem(m, 'green', missionCounter));
+                    missionCounter++;
+                });
+
+                const yellowContainer = document.querySelector('#level-yellow div');
+                missions.yellow.forEach(m => {
+                    yellowContainer.appendChild(createMissionItem(m, 'yellow', missionCounter));
+                    missionCounter++;
+                });
+
+                const redContainer = document.querySelector('#level-red div');
+                missions.red.forEach(m => {
+                    redContainer.appendChild(createMissionItem(m, 'red', missionCounter));
+                    missionCounter++;
+                });
+            }
+
+            // Function to calculate total XP and check achievements
+            function updateProgress() {
+                let totalXp = 0;
+                const allCheckboxes = document.querySelectorAll('.pixel-checkbox:checked');
+                allCheckboxes.forEach(checkbox => {
+                    totalXp += parseInt(checkbox.dataset.xp);
+                });
+                totalXpElement.textContent = totalXp;
+
+                checkAchievements();
+            }
+
+            // Function to check and display achievements
+            function checkAchievements() {
+                const greenChecked = document.querySelectorAll('.pixel-checkbox[data-level="green"]:checked').length;
+                const yellowChecked = document.querySelectorAll('.pixel-checkbox[data-level="yellow"]:checked').length;
+                const redChecked = document.querySelectorAll('.pixel-checkbox[data-level="red"]:checked').length;
+                const totalChecked = greenChecked + yellowChecked + redChecked;
+                const totalMissions = missions.green.length + missions.yellow.length + missions.red.length;
+
+                unlockedAchievementsDisplay.innerHTML = ''; // Clear current badges
+
+                const achievements = [
+                    { id: 'ach-apprentice', condition: greenChecked >= 8, icon: '🟢' },
+                    { id: 'ach-detective', condition: yellowChecked >= 5, icon: '🟡' },
+                    { id: 'ach-ninja', condition: redChecked >= 2, icon: '🔴' },
+                    { id: 'ach-legend', condition: totalChecked === totalMissions, icon: '💎' },
+                ];
+
+                achievements.forEach(ach => {
+                    const element = document.getElementById(ach.id);
+                    if (ach.condition) {
+                        element.classList.remove('achievement-locked');
+                        const badge = document.createElement('span');
+                        badge.className = 'unlocked-badge';
+                        badge.textContent = ach.icon;
+                        unlockedAchievementsDisplay.appendChild(badge);
+                    } else {
+                        element.classList.add('achievement-locked');
+                    }
+                });
+            }
+
+
+            // Navigation logic
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Deactivate all buttons and hide all sections
+                    navButtons.forEach(btn => btn.classList.remove('active'));
+                    sections.forEach(sec => sec.classList.add('hidden'));
+
+                    // Activate clicked button and show corresponding section
+                    button.classList.add('active');
+                    const targetId = button.id.replace('btn-', 'level-');
+                    document.getElementById(targetId).classList.remove('hidden');
+                });
+            });
+
+            // Toolbox toggle logic
+            toolboxToggle.addEventListener('click', () => {
+                toolboxLinks.classList.toggle('hidden');
+            });
+
+            // Initialize
+            document.addEventListener('DOMContentLoaded', () => {
+                populateMissions();
+                updateProgress();
+            });
+        }
+    </script>
+</body>
+
+</html>
